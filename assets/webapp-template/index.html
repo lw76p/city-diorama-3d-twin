@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>貴陽 · 甲秀樓 3D 數位孿生</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene-canvas"></canvas>
+      <div id="labels-layer" aria-hidden="true"></div>
+      <div id="npc-bubbles-layer" aria-hidden="true"></div>
+
+      <!-- 頂端中央 1 平方公里輕量標示 -->
+      <div class="area-scale-badge">1 平方公里微縮沙盤</div>
+
+      <!-- 載入遮罩 -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-card glass-panel">
+          <div class="loading-spinner"></div>
+          <div class="loading-title">甲秀樓 · 南明河 3D 數位孿生</div>
+          <div id="loading-status" class="loading-subtitle">載入真實開放街圖向量與建築群…</div>
+        </div>
+      </div>
+
+      <!-- 左上：精簡淺色毛玻璃統計卡 -->
+      <aside class="hud-top-left glass-panel" aria-label="區域統計">
+        <div class="region-eyebrow">貴陽 · 1 平方公里</div>
+        <h1 class="region-title">甲秀樓 <span class="region-title-en">南明河核心街區</span></h1>
+        <div class="stats-rows">
+          <div class="stat-row">
+            <span class="stat-label">建築總數</span>
+            <span class="stat-value" id="stat-buildings">--</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">老城街屋</span>
+            <span class="stat-value" id="stat-shophouses">--</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">公園與林木</span>
+            <span class="stat-value" id="stat-trees">--</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側緊湊雙層淺色毛玻璃控制區 -->
+      <div class="hud-right-stack">
+        <aside class="hud-card glass-panel" aria-label="視角導覽">
+          <div class="panel-header-inline">
+            <div class="panel-title">視角導覽</div>
+            <div class="header-actions">
+              <button id="btn-npc-mode" class="cycle-btn" type="button" title="切換貴陽特色 NPC 跟拍互動模式">
+                ✦ NPC 模式
+              </button>
+              <button id="btn-orbit-360" class="cycle-btn" type="button" title="圍繞目前焦點 360° 原地環繞">
+                ↻ 360°
+              </button>
+            </div>
+          </div>
+          <div id="goto-list" class="goto-pills"></div>
+        </aside>
+
+        <aside class="hud-card glass-panel" aria-label="圖層與天氣控制">
+          <div class="panel-title">圖層顯示</div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <span>地標標籤</span>
+              <input id="toggle-labels" type="checkbox" checked />
+              <span class="switch-track"></span>
+            </label>
+            <label class="switch-row">
+              <span>軌道交通線</span>
+              <input id="toggle-metro" type="checkbox" checked />
+              <span class="switch-track"></span>
+            </label>
+            <label class="switch-row">
+              <span>動態車流</span>
+              <input id="toggle-traffic" type="checkbox" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="panel-divider"></div>
+
+          <div class="panel-title">天氣模擬</div>
+          <div class="weather-pills" role="group" aria-label="天氣切換">
+            <button class="weather-btn is-active" data-weather="sunny" type="button">晴朗</button>
+            <button class="weather-btn" data-weather="clouds" type="button">多雲</button>
+            <button class="weather-btn" data-weather="rain" type="button">小雨</button>
+            <button class="weather-btn" data-weather="storm" type="button">暴雨</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 建築／地標點擊資訊卡 -->
+      <aside id="info-card" class="info-card glass-panel is-hidden" aria-live="polite">
+        <button id="info-close" class="info-close" type="button" aria-label="關閉資訊卡">×</button>
+        <div id="info-badge" class="info-badge">建築資訊</div>
+        <h2 id="info-name" class="info-name">建築名稱</h2>
+        <div class="info-metrics">
+          <div class="info-metric">
+            <span class="info-metric-label">高度</span>
+            <span id="info-height" class="info-metric-value">-- 公尺</span>
+          </div>
+          <div class="info-metric">
+            <span class="info-metric-label">樓層</span>
+            <span id="info-levels" class="info-metric-value">-- 層</span>
+          </div>
+          <div class="info-metric">
+            <span class="info-metric-label">類型</span>
+            <span id="info-type" class="info-metric-value">--</span>
+          </div>
+        </div>
+        <div id="info-note" class="info-note"></div>
+        <a id="info-osm-link" class="info-link" href="#" target="_blank" rel="noopener noreferrer">
+          檢視開放街圖原始位置 ↗
+        </a>
+      </aside>
+
+      <!-- 左下：精簡橫向晝夜時間軸 -->
+      <aside class="hud-bottom-left glass-panel" aria-label="晝夜時間控制">
+        <div class="time-header">
+          <span class="panel-title">晝夜時間</span>
+          <div class="time-header-right">
+            <span id="time-readout" class="time-readout">13:00 · 正午</span>
+            <button id="btn-day-cycle" class="cycle-btn" type="button" title="自動演示白天到黑夜光影變化">
+              ▶ 自動演示
+            </button>
+          </div>
+        </div>
+        <input
+          id="time-slider"
+          class="time-slider"
+          type="range"
+          min="5"
+          max="23"
+          step="0.05"
+          value="13.0"
+          aria-label="時間軸滑桿"
+        />
+        <div class="time-presets">
+          <button class="time-btn" data-hour="6.4" type="button">黎明</button>
+          <button class="time-btn is-active" data-hour="13.0" type="button">正午</button>
+          <button class="time-btn" data-hour="18.3" type="button">黃昏</button>
+          <button class="time-btn" data-hour="21.5" type="button">夜晚</button>
+        </div>
+      </aside>
+
+      <!-- NPC 模式底部角色切換浮動列（預設隱藏） -->
+      <aside id="npc-bar" class="npc-bar glass-panel is-hidden" aria-label="NPC 角色跟拍切換">
+        <div class="npc-bar-header">
+          <span class="npc-bar-title">✦ NPC 漫遊跟拍模式</span>
+          <button id="npc-exit-btn" class="npc-exit-btn" type="button">退出模式</button>
+        </div>
+        <div id="npc-list" class="npc-list"></div>
+      </aside>
+
+      <!-- LED 顯示屏影片播放劇院彈窗（預設隱藏） -->
+      <div id="led-modal" class="led-modal is-hidden" role="dialog" aria-modal="true" aria-label="LED 顯示屏影片播放">
+        <div class="led-modal-card glass-panel">
+          <div class="led-modal-header">
+            <div>
+              <div id="led-modal-title" class="led-modal-title">甲秀樓 · 爽爽貴陽文化大屏</div>
+              <div id="led-modal-sub" class="led-modal-sub">360° 晝夜全景實景展示影片</div>
+            </div>
+            <button id="led-modal-close" class="info-close led-modal-close" type="button" aria-label="關閉播放器">×</button>
+          </div>
+          <div class="led-video-wrap">
+            <video id="led-video" class="led-video" controls playsinline loop muted>
+              <source src="./videos/guiyang-360-showcase.mp4" type="video/mp4" />
+            </video>
+            <div id="led-video-fallback" class="led-video-fallback is-hidden">
+              影片準備中，可直接於畫面觀看即時 3D 場景或重新整理載入影片。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部極簡資料歸屬 -->
+      <footer class="osm-credit">
+        建築輪廓、道路與水系取自 © 開放街圖貢獻者 · 街區細節與林木採微縮建模呈現
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

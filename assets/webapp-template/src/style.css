@@ -1,0 +1,883 @@
+:root {
+  /* 對標文章「效果 3」：輕透淺色磨砂毛玻璃（日間霧白半透明、夜間自然透深） */
+  --glass-bg: rgba(255, 255, 255, 0.24);
+  --glass-bg-strong: rgba(255, 255, 255, 0.34);
+  --glass-border: rgba(255, 255, 255, 0.32);
+  --glass-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  --text-primary: rgba(255, 255, 255, 0.96);
+  --text-secondary: rgba(248, 250, 252, 0.82);
+  --text-muted: rgba(241, 245, 249, 0.68);
+  --pill-bg: rgba(255, 255, 255, 0.16);
+  --pill-active-bg: rgba(255, 255, 255, 0.92);
+  --pill-active-text: #1e293b;
+  --switch-on: #34d399;
+  --radius-lg: 14px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: #9fb1c1;
+  -webkit-font-smoothing: antialiased;
+}
+
+#scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#scene-canvas:active {
+  cursor: grabbing;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+}
+
+/* 頂端中央 1 km² 標示 */
+.area-scale-badge {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  pointer-events: none;
+}
+
+/* 載入遮罩 */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(112, 134, 156, 0.72);
+  backdrop-filter: blur(12px);
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.loading-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-card {
+  padding: 24px 30px;
+  text-align: center;
+  min-width: 260px;
+}
+
+.loading-spinner {
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-title {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.loading-subtitle {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* 左上：小巧資訊卡（對標文章緊湊尺寸） */
+.hud-top-left {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 12;
+  width: 224px;
+  padding: 13px 15px;
+}
+
+.region-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.region-title {
+  margin: 3px 0 11px;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.region-title-en {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.stats-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* 右側彈性雙層小卡片 */
+.hud-right-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 12;
+  width: 214px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-card {
+  width: 100%;
+  padding: 12px 13px;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.panel-header-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.panel-header-inline .panel-title {
+  margin-bottom: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Go to 多欄小膠囊（對標文章緊湊樣式） */
+.goto-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.goto-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-shadow: none;
+}
+
+.goto-btn:hover {
+  background: var(--glass-bg-strong);
+}
+
+.goto-btn.is-active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: transparent;
+}
+
+/* Layers 撥桿開關（iOS Toggle Switch） */
+.switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.switch-row input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-track {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.switch-row input:checked + .switch-track {
+  background: var(--switch-on);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.switch-row input:checked + .switch-track::after {
+  transform: translateX(13px);
+}
+
+.panel-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 10px 0;
+}
+
+/* 天氣膠囊列 */
+.weather-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weather-btn {
+  padding: 5px 2px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-shadow: none;
+}
+
+.weather-btn:hover {
+  background: var(--glass-bg-strong);
+}
+
+.weather-btn.is-active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: transparent;
+}
+
+/* 左下：精簡橫向 Time-of-day */
+.hud-bottom-left {
+  position: fixed;
+  bottom: 24px;
+  left: 18px;
+  z-index: 12;
+  width: 276px;
+  padding: 11px 14px;
+}
+
+.time-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.time-header .panel-title {
+  margin-bottom: 0;
+}
+
+.time-header-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cycle-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.cycle-btn:hover {
+  background: var(--glass-bg-strong);
+}
+
+.cycle-btn.is-playing {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: transparent;
+}
+
+.time-readout {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+}
+
+.time-slider {
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  outline: none;
+  cursor: pointer;
+  margin: 4px 0 9px;
+}
+
+.time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
+
+.time-presets {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.time-btn {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.time-btn:hover {
+  color: #ffffff;
+}
+
+.time-btn.is-active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  text-shadow: none;
+}
+
+/* 建築／地標點擊資訊卡 */
+.info-card {
+  position: fixed;
+  bottom: 34px;
+  left: 310px;
+  z-index: 15;
+  width: 284px;
+  padding: 13px 15px;
+  background: rgba(18, 25, 38, 0.62);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.info-card.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.info-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: #93c5fd;
+  margin-bottom: 3px;
+}
+
+.info-name {
+  margin: 0 22px 10px 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.info-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.info-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.info-metric-label {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.info-metric-value {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.info-note {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.info-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #93c5fd;
+  text-decoration: none;
+}
+
+.info-link:hover {
+  text-decoration: underline;
+}
+
+/* 3D 懸浮地標標籤（輕量半透明灰膠囊） */
+#labels-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.map-pin:hover {
+  background: rgba(15, 23, 42, 0.82);
+}
+
+.map-pin-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f8fafc;
+}
+
+.map-pin--heritage .map-pin-dot {
+  background: #fbbf24;
+}
+
+.map-pin--park .map-pin-dot {
+  background: #86efac;
+}
+
+.map-pin--station .map-pin-dot {
+  background: #d8b4fe;
+}
+
+/* NPC 頭頂對話氣泡圖層 */
+#npc-bubbles-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.npc-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+  color: #1e293b;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.npc-bubble:hover {
+  background: #ffffff;
+}
+
+.npc-bubble.is-focused {
+  border-radius: 12px;
+  padding: 6px 11px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
+}
+
+.npc-bubble-tag {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.npc-bubble-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.npc-bubble-text {
+  font-weight: 400;
+  color: #334155;
+}
+
+/* NPC 模式底部角色切換浮動列 */
+.npc-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  padding: 10px 14px;
+  max-width: calc(100vw - 600px);
+  min-width: 340px;
+  background: rgba(24, 33, 48, 0.66);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+
+.npc-bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+}
+
+.npc-bar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.npc-bar-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.npc-exit-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.npc-exit-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.npc-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.npc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  text-shadow: none;
+}
+
+.npc-chip:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.npc-chip.is-active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #1e293b;
+  border-color: transparent;
+}
+
+.npc-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.npc-chip-role {
+  opacity: 0.72;
+  font-size: 10px;
+}
+
+/* 錄影模式（?record=1）隱藏所有 HUD 面板，輸出純淨電影級 3D 畫面 */
+body.is-recording .hud-top-left,
+body.is-recording .hud-right-stack,
+body.is-recording .hud-bottom-left,
+body.is-recording .area-scale-badge,
+body.is-recording .osm-credit,
+body.is-recording #labels-layer,
+body.is-recording #npc-bubbles-layer,
+body.is-recording .info-card,
+body.is-recording .npc-bar {
+  display: none !important;
+}
+
+/* LED 顯示屏影片播放劇院彈窗 */
+.led-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 13, 22, 0.72);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.led-modal.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.led-modal-card {
+  width: min(820px, 90vw);
+  padding: 16px 18px 18px;
+  background: rgba(18, 26, 40, 0.86);
+}
+
+.led-modal-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-right: 32px;
+}
+
+.led-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.led-modal-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.led-modal-close {
+  top: 0;
+  right: 0;
+}
+
+.led-video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0b1220;
+}
+
+.led-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.led-video-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.led-video-fallback.is-hidden {
+  display: none;
+}
+
+/* 底部極簡資料說明 */
+.osm-credit {
+  position: fixed;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .osm-credit {
+    display: none;
+  }
+  .info-card {
+    left: 18px;
+    bottom: 136px;
+    width: 246px;
+  }
+}
